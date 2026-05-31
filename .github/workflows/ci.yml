@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Test and package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run test suite
+        run: npm test
+
+      - name: Verify supported host matrix JSON
+        run: |
+          node dist/src/cli.js agents --json > /tmp/skillbreaker-agents.json
+          node -e 'const data = require("/tmp/skillbreaker-agents.json"); if (!Array.isArray(data.hosts) || data.hosts.length < 11) process.exit(1);'
+
+      - name: Verify one-line config bootstrap
+        run: |
+          SANDBOX="$(mktemp -d /tmp/skillbreaker-ci-XXXXXX)"
+          mkdir -p "$SANDBOX/project"
+          node dist/src/cli.js setup --launcher local \
+            --project "$SANDBOX/project" \
+            --config "$SANDBOX/jiuwen/config.yaml" \
+            --workspace "$SANDBOX/jiuwen-data/agent/workspace" \
+            --state "$SANDBOX/state"
+
+      - name: Package dry-run
+        run: npm pack --dry-run

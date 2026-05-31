@@ -1,0 +1,55 @@
+{
+  "name": "skillbreaker",
+  "version": "0.1.0",
+  "description": "Agent-native trust gate for skill calls with reversibility checks and recovery tasks.",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/openJiuwen-ai/skillbreaker#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/openJiuwen-ai/skillbreaker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/openJiuwen-ai/skillbreaker/issues"
+  },
+  "keywords": [
+    "agent",
+    "agents",
+    "ai-agent",
+    "mcp",
+    "model-context-protocol",
+    "skills",
+    "skill",
+    "skillbreaker",
+    "jiuwenswarm",
+    "security",
+    "guardrails",
+    "cli"
+  ],
+  "type": "commonjs",
+  "bin": {
+    "skillbreaker": "dist/src/cli.js"
+  },
+  "files": [
+    "dist/src",
+    "README.md",
+    "LICENSE",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "docs",
+    "examples",
+    "scripts/validate-jiuwenswarm.sh"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/tests/*.test.js",
+    "check": "npm run build && npm test",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.29",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
