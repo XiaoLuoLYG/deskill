@@ -209,6 +209,7 @@ export interface CliOptions {
   noVerify?: boolean;
   realClients?: boolean;
   requireRealClients?: boolean;
+  env?: Record<string, string | undefined>;
   reason?: string;
   action?: string;
   signal?: string;

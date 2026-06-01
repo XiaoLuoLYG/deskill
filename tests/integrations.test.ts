@@ -304,33 +304,27 @@ test("doctor real-client checks recognize installed Claude and Codex CLIs", asyn
   fs.chmodSync(writeExecutable(path.join(bin, "cursor-agent"), 'echo "skillbreaker connected project stdio"\n'), 0o755);
   fs.chmodSync(writeExecutable(path.join(bin, "qchat"), 'echo "skillbreaker npm exec skillbreaker mcp-serve connected"\n'), 0o755);
   fs.chmodSync(writeExecutable(path.join(bin, "jiuwenswarm-start"), 'echo "Instance: default"; echo "Status: stopped"; echo "Workspace: /tmp/jiuwen"\n'), 0o755);
-  const previousPath = process.env.PATH;
-  process.env.PATH = `${bin}${path.delimiter}${previousPath || ""}`;
-  try {
-    const report = await runDoctor({ project, realClients: true });
-    const claude = report.clientChecks?.find((check) => check.name === "Claude Code CLI");
-    const codex = report.clientChecks?.find((check) => check.name === "OpenAI Codex CLI");
-    const gemini = report.clientChecks?.find((check) => check.name === "Gemini CLI");
-    const qwen = report.clientChecks?.find((check) => check.name === "Qwen Code CLI");
-    const codebuddy = report.clientChecks?.find((check) => check.name === "CodeBuddy CLI");
-    const kiro = report.clientChecks?.find((check) => check.name === "Kiro CLI");
-    const cursor = report.clientChecks?.find((check) => check.name === "Cursor Agent CLI");
-    const amazonQ = report.clientChecks?.find((check) => check.name === "Amazon Q CLI");
-    const jiuwen = report.clientChecks?.find((check) => check.name === "JiuwenSwarm CLI");
-    assert.equal(claude?.ok, true);
-    assert.equal(codex?.ok, true);
-    assert.equal(gemini?.ok, true);
-    assert.equal(qwen?.ok, true);
-    assert.equal(codebuddy?.ok, true);
-    assert.equal(kiro?.ok, false);
-    assert.equal(kiro?.optional, true);
-    assert.equal(cursor?.ok, true);
-    assert.equal(amazonQ?.ok, true);
-    assert.equal(jiuwen?.ok, true);
-    assert.equal(report.matrix.some((row) => row.agent === "amazon-q" && row.status === "real_client_ok"), true);
-  } finally {
-    process.env.PATH = previousPath;
-  }
+  const report = await runDoctor({ project, realClients: true, env: fakeClientEnv(bin) });
+  const claude = report.clientChecks?.find((check) => check.name === "Claude Code CLI");
+  const codex = report.clientChecks?.find((check) => check.name === "OpenAI Codex CLI");
+  const gemini = report.clientChecks?.find((check) => check.name === "Gemini CLI");
+  const qwen = report.clientChecks?.find((check) => check.name === "Qwen Code CLI");
+  const codebuddy = report.clientChecks?.find((check) => check.name === "CodeBuddy CLI");
+  const kiro = report.clientChecks?.find((check) => check.name === "Kiro CLI");
+  const cursor = report.clientChecks?.find((check) => check.name === "Cursor Agent CLI");
+  const amazonQ = report.clientChecks?.find((check) => check.name === "Amazon Q CLI");
+  const jiuwen = report.clientChecks?.find((check) => check.name === "JiuwenSwarm CLI");
+  assert.equal(claude?.ok, true, claude?.message);
+  assert.equal(codex?.ok, true, codex?.message);
+  assert.equal(gemini?.ok, true, gemini?.message);
+  assert.equal(qwen?.ok, true, qwen?.message);
+  assert.equal(codebuddy?.ok, true, codebuddy?.message);
+  assert.equal(kiro?.ok, false, kiro?.message);
+  assert.equal(kiro?.optional, true, kiro?.message);
+  assert.equal(cursor?.ok, true, cursor?.message);
+  assert.equal(amazonQ?.ok, true, amazonQ?.message);
+  assert.equal(jiuwen?.ok, true, jiuwen?.message);
+  assert.equal(report.matrix.some((row) => row.agent === "amazon-q" && row.status === "real_client_ok"), true);
 });
 
 test("doctor strict real-client mode fails when a client can only be config-checked", async () => {
@@ -360,19 +354,13 @@ test("doctor strict real-client mode fails when a client can only be config-chec
   fs.chmodSync(writeExecutable(path.join(bin, "jiuwenswarm-start"), 'echo "Instance: default"; echo "Status: stopped"; echo "Workspace: /tmp/jiuwen"\n'), 0o755);
   fs.chmodSync(writeExecutable(path.join(bin, "code"), 'echo "1.120.0"\n'), 0o755);
 
-  const previousPath = process.env.PATH;
-  process.env.PATH = `${bin}${path.delimiter}${previousPath || ""}`;
-  try {
-    const report = await runDoctor({ project, realClients: true, requireRealClients: true });
-    const vscode = report.clientChecks?.find((check) => check.name === "VS Code CLI");
-    assert.equal(vscode?.ok, false);
-    assert.equal(vscode?.optional, true);
-    assert.match(vscode?.message || "", /Manual verification: Open the workspace in VS Code/);
-    assert.equal(report.matrix.some((row) => row.agent === "vscode-copilot" && row.status === "manual_needed"), true);
-    assert.equal(report.requireRealClients, true);
-  } finally {
-    process.env.PATH = previousPath;
-  }
+  const report = await runDoctor({ project, realClients: true, requireRealClients: true, env: fakeClientEnv(bin) });
+  const vscode = report.clientChecks?.find((check) => check.name === "VS Code CLI");
+  assert.equal(vscode?.ok, false);
+  assert.equal(vscode?.optional, true);
+  assert.match(vscode?.message || "", /Manual verification: Open the workspace in VS Code/);
+  assert.equal(report.matrix.some((row) => row.agent === "vscode-copilot" && row.status === "manual_needed"), true);
+  assert.equal(report.requireRealClients, true);
 });
 
 test("doctor filters config and strict real-client checks to selected agents", async () => {
@@ -391,22 +379,16 @@ test("doctor filters config and strict real-client checks to selected agents", a
   fs.writeFileSync(path.join(project, ".claude", "skills", "skillbreaker-guard", "SKILL.md"), "SkillBreaker guard\n", "utf8");
   fs.chmodSync(writeExecutable(path.join(bin, "claude"), 'echo "skillbreaker: node cli mcp-serve - ✓ Connected"\n'), 0o755);
 
-  const previousPath = process.env.PATH;
-  process.env.PATH = `${bin}${path.delimiter}${previousPath || ""}`;
-  try {
-    const report = await runDoctor({ project, agents: ["claude-code"], realClients: true, requireRealClients: true });
-    assert.equal(report.checks.some((check) => check.name === "OpenAI Codex"), false);
-    assert.equal(report.checks.every((check) => check.ok), true);
-    assert.equal(report.clientChecks?.length, 1);
-    assert.equal(report.matrix.length, 1);
-    assert.equal(report.matrix[0].agent, "claude-code");
-    assert.equal(report.matrix[0].status, "real_client_ok");
-    assert.equal(report.clientChecks?.[0].name, "Claude Code CLI");
-    assert.equal(report.clientChecks?.[0].ok, true);
-    assert.equal(report.probe?.ok, true);
-  } finally {
-    process.env.PATH = previousPath;
-  }
+  const report = await runDoctor({ project, agents: ["claude-code"], realClients: true, requireRealClients: true, env: fakeClientEnv(bin) });
+  assert.equal(report.checks.some((check) => check.name === "OpenAI Codex"), false);
+  assert.equal(report.checks.every((check) => check.ok), true);
+  assert.equal(report.clientChecks?.length, 1);
+  assert.equal(report.matrix.length, 1);
+  assert.equal(report.matrix[0].agent, "claude-code");
+  assert.equal(report.matrix[0].status, "real_client_ok");
+  assert.equal(report.clientChecks?.[0].name, "Claude Code CLI");
+  assert.equal(report.clientChecks?.[0].ok, true, report.clientChecks?.[0].message);
+  assert.equal(report.probe?.ok, true);
 });
 
 test("init --verify configures and runs doctor in one CLI invocation", () => {
@@ -565,4 +547,8 @@ test("readiness strict predicate accepts installed or manually present clients o
 function writeExecutable(filePath: string, body: string): string {
   fs.writeFileSync(filePath, `#!/bin/sh\n${body}`, "utf8");
   return filePath;
+}
+
+function fakeClientEnv(bin: string): Record<string, string | undefined> {
+  return { ...process.env, PATH: bin };
 }

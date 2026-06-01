@@ -68,7 +68,7 @@ export async function runDoctor(options: CliOptions = {}): Promise<DoctorReport>
         ok: false,
         message: "No project MCP launcher found to probe.",
       };
-  const clientChecks = options.realClients || requireRealClients ? await checkRealClients(projectRoot, agents) : undefined;
+  const clientChecks = options.realClients || requireRealClients ? await checkRealClients(projectRoot, agents, options.env || process.env) : undefined;
   const matrix = buildDoctorMatrix(agents, checks, clientChecks);
   return { projectRoot, checks, clientChecks, probe, requireRealClients, matrix };
 }
@@ -230,22 +230,22 @@ function matrixStatus(config: DoctorMatrixRow["config"], realClient: DoctorMatri
   return "config_ok";
 }
 
-function resolveCommand(command: string): string | undefined {
+function resolveCommand(command: string, env: Record<string, string | undefined>): string | undefined {
   const hasPath = command.includes("/") || (process.platform === "win32" && /[\\/]/.test(command));
   const candidates = hasPath
     ? [command]
-    : (process.env.PATH || "")
+    : (env.PATH || "")
         .split(path.delimiter)
         .filter(Boolean)
-        .flatMap((dir) => executableCandidates(path.join(dir, command)));
+        .flatMap((dir) => executableCandidates(path.join(dir, command), env));
   return candidates.find(isExecutable);
 }
 
-function executableCandidates(candidate: string): string[] {
+function executableCandidates(candidate: string, env: Record<string, string | undefined>): string[] {
   if (process.platform !== "win32") {
     return [candidate];
   }
-  const extensions = (process.env.PATHEXT || ".EXE;.CMD;.BAT;.COM").split(";").filter(Boolean);
+  const extensions = (env.PATHEXT || ".EXE;.CMD;.BAT;.COM").split(";").filter(Boolean);
   return path.extname(candidate) ? [candidate] : [candidate, ...extensions.map((extension) => `${candidate}${extension}`)];
 }
 
@@ -258,35 +258,37 @@ function isExecutable(filePath: string): boolean {
   }
 }
 
-async function checkRealClients(projectRoot: string, agents: Set<AgentHostId>): Promise<DoctorCheck[]> {
+async function checkRealClients(projectRoot: string, agents: Set<AgentHostId>, env: Record<string, string | undefined>): Promise<DoctorCheck[]> {
   const checks: DoctorCheck[] = [];
-  if (agents.has("claude-code")) checks.push(await checkCliMcpList("Claude Code CLI", "claude", ["mcp", "list"], projectRoot, /skillbreaker[\s\S]*(Connected|✓)/i));
-  if (agents.has("codex")) checks.push(await checkCliMcpList("OpenAI Codex CLI", "codex", ["mcp", "list"], projectRoot, /\bskillbreaker\b/i));
-  if (agents.has("gemini-cli")) checks.push(await checkCliMcpList("Gemini CLI", "gemini", ["mcp", "list"], projectRoot, /\bskillbreaker\b/i));
-  if (agents.has("qwen-code")) checks.push(await checkCliMcpList("Qwen Code CLI", "qwen", ["mcp", "list"], projectRoot, /\bskillbreaker\b/i));
-  if (agents.has("codebuddy")) checks.push(await checkCliMcpList("CodeBuddy CLI", "codebuddy", ["mcp", "list"], projectRoot, /\bskillbreaker\b/i));
+  if (agents.has("claude-code")) checks.push(await checkCliMcpList("Claude Code CLI", "claude", ["mcp", "list"], projectRoot, /skillbreaker[\s\S]*(Connected|✓)/i, env));
+  if (agents.has("codex")) checks.push(await checkCliMcpList("OpenAI Codex CLI", "codex", ["mcp", "list"], projectRoot, /\bskillbreaker\b/i, env));
+  if (agents.has("gemini-cli")) checks.push(await checkCliMcpList("Gemini CLI", "gemini", ["mcp", "list"], projectRoot, /\bskillbreaker\b/i, env));
+  if (agents.has("qwen-code")) checks.push(await checkCliMcpList("Qwen Code CLI", "qwen", ["mcp", "list"], projectRoot, /\bskillbreaker\b/i, env));
+  if (agents.has("codebuddy")) checks.push(await checkCliMcpList("CodeBuddy CLI", "codebuddy", ["mcp", "list"], projectRoot, /\bskillbreaker\b/i, env));
   if (agents.has("kiro")) {
     checks.push(checkConfigOnlyClient(
       "Kiro CLI",
       "kiro-cli",
       "Kiro MCP recognition is usually checked inside an interactive Kiro chat session; config and MCP handshake are checked above.",
       "Open Kiro in the workspace and run /mcp list to confirm skillbreaker is loaded.",
+      env,
     ));
   }
-  if (agents.has("cursor")) checks.push(await checkCliMcpList("Cursor Agent CLI", "cursor-agent", ["mcp", "list"], projectRoot, /\bskillbreaker\b/i));
+  if (agents.has("cursor")) checks.push(await checkCliMcpList("Cursor Agent CLI", "cursor-agent", ["mcp", "list"], projectRoot, /\bskillbreaker\b/i, env));
   if (agents.has("vscode-copilot")) {
     checks.push(checkConfigOnlyClient(
       "VS Code CLI",
       "code",
       "VS Code/Copilot MCP recognition is UI/session based; config and MCP handshake are checked above.",
       "Open the workspace in VS Code, open Command Palette, run MCP: List Servers, and confirm skillbreaker is listed and starts.",
+      env,
     ));
   }
   if (agents.has("amazon-q")) {
     checks.push(await checkFirstAvailableCliMcpList("Amazon Q CLI", [
       { command: "qchat", args: ["mcp", "list"] },
       { command: "q", args: ["mcp", "list"] },
-    ], projectRoot, /\bskillbreaker\b/i, "Install and sign in to Amazon Q Developer CLI, then run qchat mcp list or q mcp list and confirm skillbreaker is listed."));
+    ], projectRoot, /\bskillbreaker\b/i, "Install and sign in to Amazon Q Developer CLI, then run qchat mcp list or q mcp list and confirm skillbreaker is listed.", env));
   }
   if (agents.has("windsurf")) {
     checks.push(checkConfigOnlyClient(
@@ -294,14 +296,15 @@ async function checkRealClients(projectRoot: string, agents: Set<AgentHostId>): 
       "windsurf",
       "Windsurf MCP recognition is usually UI/session based; config and MCP handshake are checked above.",
       "Open Windsurf, open Cascade MCP settings, and confirm skillbreaker from .windsurf/mcp_config.json is enabled.",
+      env,
     ));
   }
-  if (agents.has("jiuwenswarm")) checks.push(await checkCliMcpList("JiuwenSwarm CLI", "jiuwenswarm-start", ["--status", "default"], projectRoot, /(Instance|Status|Workspace)/i));
+  if (agents.has("jiuwenswarm")) checks.push(await checkCliMcpList("JiuwenSwarm CLI", "jiuwenswarm-start", ["--status", "default"], projectRoot, /(Instance|Status|Workspace)/i, env));
   return checks;
 }
 
-function checkConfigOnlyClient(name: string, command: string, message: string, manualAction: string): DoctorCheck {
-  if (!resolveCommand(command)) {
+function checkConfigOnlyClient(name: string, command: string, message: string, manualAction: string, env: Record<string, string | undefined>): DoctorCheck {
+  if (!resolveCommand(command, env)) {
     return {
       name,
       ok: false,
@@ -317,8 +320,8 @@ function checkConfigOnlyClient(name: string, command: string, message: string, m
   };
 }
 
-async function checkCliMcpList(name: string, command: string, args: string[], cwd: string, pattern: RegExp): Promise<DoctorCheck> {
-  const executable = resolveCommand(command);
+async function checkCliMcpList(name: string, command: string, args: string[], cwd: string, pattern: RegExp, env: Record<string, string | undefined>): Promise<DoctorCheck> {
+  const executable = resolveCommand(command, env);
   if (!executable) {
     return {
       name,
@@ -327,7 +330,7 @@ async function checkCliMcpList(name: string, command: string, args: string[], cw
       message: `${command} is not installed on PATH.`,
     };
   }
-  const result = await runCommand(executable, args, cwd, realClientTimeoutMs());
+  const result = await runCommand(executable, args, cwd, realClientTimeoutMs(), env);
   const output = `${result.stdout}\n${result.stderr}`;
   const ok = result.code === 0 && pattern.test(output);
   return {
@@ -345,16 +348,17 @@ async function checkFirstAvailableCliMcpList(
   cwd: string,
   pattern: RegExp,
   manualAction?: string,
+  env: Record<string, string | undefined> = process.env,
 ): Promise<DoctorCheck> {
   const missing: string[] = [];
   const failures: string[] = [];
   for (const candidate of candidates) {
-    const executable = resolveCommand(candidate.command);
+    const executable = resolveCommand(candidate.command, env);
     if (!executable) {
       missing.push(candidate.command);
       continue;
     }
-    const result = await runCommand(executable, candidate.args, cwd, realClientTimeoutMs());
+    const result = await runCommand(executable, candidate.args, cwd, realClientTimeoutMs(), env);
     const output = `${result.stdout}\n${result.stderr}`;
     if (result.code === 0 && pattern.test(output)) {
       return {
@@ -380,11 +384,11 @@ async function checkFirstAvailableCliMcpList(
   };
 }
 
-function runCommand(command: string, args: string[], cwd: string, timeoutMs: number): Promise<{ code: number | null; stdout: string; stderr: string }> {
+function runCommand(command: string, args: string[], cwd: string, timeoutMs: number, env: Record<string, string | undefined>): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
     const child = spawn(command, args, {
       cwd,
-      env: process.env,
+      env,
       stdio: ["ignore", "pipe", "pipe"],
     });
     let stdout = "";
