@@ -83,6 +83,12 @@ Advanced commands such as `check`, `scan`, `deskill`, `install`, `protect`, `aud
 
 See [docs/USAGE.md](docs/USAGE.md) for the full CLI and MCP workflow.
 
+## Project
+
+- [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security](SECURITY.md)
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).

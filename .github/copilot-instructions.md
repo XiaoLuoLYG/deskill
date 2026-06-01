@@ -8,5 +8,6 @@ For GitHub Copilot, before every agent skill call involving a `SKILL.md` package
 - If MCP is unavailable, run `skillbreaker guard <path-or-url>` and clearly label it as `analysis_mode: local_rules`.
 - A `block` verdict is a hard stop.
 - A `review` verdict requires explicit human approval before the skill call.
-- On suspected harmful skill behavior, call `skillbreaker_record_failure`, generate recovery with `skillbreaker_generate_recovery`, and quarantine, disable, uninstall, or ban the skill.
+- If you detect a tool error, unsafe write, unexpected external call, policy violation, or user correction after a skill runs, call `skillbreaker_record_failure` to create an incident.
+- Call `skillbreaker_generate_recovery` with that incident id before attempting recovery. Quarantine, disable, uninstall, or ban the skill when containment is needed.
 <!-- skillbreaker:end -->

@@ -1,15 +1,15 @@
 {
   "name": "skillbreaker",
   "version": "0.1.0",
-  "description": "Agent-native trust gate for skill calls with reversibility checks and recovery tasks.",
+  "description": "Runtime trust gate for agent skills with reversibility checks, incident records, and recovery tasks.",
   "license": "Apache-2.0",
-  "homepage": "https://github.com/openJiuwen-ai/skillbreaker#readme",
+  "homepage": "https://github.com/XiaoLuoLYG/skillbreaker#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/openJiuwen-ai/skillbreaker.git"
+    "url": "git+https://github.com/XiaoLuoLYG/skillbreaker.git"
   },
   "bugs": {
-    "url": "https://github.com/openJiuwen-ai/skillbreaker/issues"
+    "url": "https://github.com/XiaoLuoLYG/skillbreaker/issues"
   },
   "keywords": [
     "agent",
@@ -20,6 +20,13 @@
     "skills",
     "skill",
     "skillbreaker",
+    "agent-safety",
+    "agent-security",
+    "skill-security",
+    "mcp-security",
+    "reversibility",
+    "rollback",
+    "incident-response",
     "jiuwenswarm",
     "security",
     "guardrails",
@@ -33,6 +40,8 @@
     "dist/src",
     "README.md",
     "LICENSE",
+    "CHANGELOG.md",
+    "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
     "docs",
@@ -42,7 +51,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test --test-concurrency=1 dist/tests/*.test.js",
-    "check": "npm run build && npm test",
+    "check": "npm test",
+    "release:check": "npm test && node dist/src/cli.js agents --json > /tmp/skillbreaker-agents.json && npm pack --dry-run",
     "prepack": "npm run build"
   },
   "devDependencies": {
