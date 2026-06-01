@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { detectJiuwenWorkspace } from "./adapters/jiuwenswarm";
@@ -230,15 +230,32 @@ function matrixStatus(config: DoctorMatrixRow["config"], realClient: DoctorMatri
   return "config_ok";
 }
 
-function commandExists(command: string): boolean {
-  const result = spawnSync(process.platform === "win32" ? "where" : "sh", process.platform === "win32" ? [command] : ["-lc", `command -v ${shellQuote(command)}`], {
-    stdio: "ignore",
-  });
-  return result.status === 0;
+function resolveCommand(command: string): string | undefined {
+  const hasPath = command.includes("/") || (process.platform === "win32" && /[\\/]/.test(command));
+  const candidates = hasPath
+    ? [command]
+    : (process.env.PATH || "")
+        .split(path.delimiter)
+        .filter(Boolean)
+        .flatMap((dir) => executableCandidates(path.join(dir, command)));
+  return candidates.find(isExecutable);
 }
 
-function shellQuote(value: string): string {
-  return `'${value.replace(/'/g, "'\\''")}'`;
+function executableCandidates(candidate: string): string[] {
+  if (process.platform !== "win32") {
+    return [candidate];
+  }
+  const extensions = (process.env.PATHEXT || ".EXE;.CMD;.BAT;.COM").split(";").filter(Boolean);
+  return path.extname(candidate) ? [candidate] : [candidate, ...extensions.map((extension) => `${candidate}${extension}`)];
+}
+
+function isExecutable(filePath: string): boolean {
+  try {
+    fs.accessSync(filePath, fs.constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function checkRealClients(projectRoot: string, agents: Set<AgentHostId>): Promise<DoctorCheck[]> {
@@ -284,7 +301,7 @@ async function checkRealClients(projectRoot: string, agents: Set<AgentHostId>): 
 }
 
 function checkConfigOnlyClient(name: string, command: string, message: string, manualAction: string): DoctorCheck {
-  if (!commandExists(command)) {
+  if (!resolveCommand(command)) {
     return {
       name,
       ok: false,
@@ -301,7 +318,8 @@ function checkConfigOnlyClient(name: string, command: string, message: string, m
 }
 
 async function checkCliMcpList(name: string, command: string, args: string[], cwd: string, pattern: RegExp): Promise<DoctorCheck> {
-  if (!commandExists(command)) {
+  const executable = resolveCommand(command);
+  if (!executable) {
     return {
       name,
       ok: false,
@@ -309,7 +327,7 @@ async function checkCliMcpList(name: string, command: string, args: string[], cw
       message: `${command} is not installed on PATH.`,
     };
   }
-  const result = await runCommand(command, args, cwd, realClientTimeoutMs());
+  const result = await runCommand(executable, args, cwd, realClientTimeoutMs());
   const output = `${result.stdout}\n${result.stderr}`;
   const ok = result.code === 0 && pattern.test(output);
   return {
@@ -331,11 +349,12 @@ async function checkFirstAvailableCliMcpList(
   const missing: string[] = [];
   const failures: string[] = [];
   for (const candidate of candidates) {
-    if (!commandExists(candidate.command)) {
+    const executable = resolveCommand(candidate.command);
+    if (!executable) {
       missing.push(candidate.command);
       continue;
     }
-    const result = await runCommand(candidate.command, candidate.args, cwd, realClientTimeoutMs());
+    const result = await runCommand(executable, candidate.args, cwd, realClientTimeoutMs());
     const output = `${result.stdout}\n${result.stderr}`;
     if (result.code === 0 && pattern.test(output)) {
       return {
