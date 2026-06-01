@@ -97,6 +97,21 @@ In MCP host mode, do not expect SkillBreaker to ask for an API key. The host age
 
 ## 3. Record A Failure Signal And Contain The Skill
 
+`fail` is not a background daemon. It is the incident entrypoint. It should be called by whichever actor detects that a skill run needs a recovery trail:
+
+- Agent-triggered: the agent ran a skill and observed a tool error, unsafe file write, unexpected external call, policy violation, or user correction.
+- User-triggered: the user notices the skill did the wrong thing and runs `skillbreaker fail ...` manually.
+- Orchestrator-triggered: a CI job, workflow runner, JiuwenSwarm adapter, or other host sees a failed/harmful step and records it through the CLI or MCP tool.
+
+Common trigger scenes:
+
+- A calendar skill created the wrong event.
+- A filesystem skill wrote outside the requested workspace.
+- A code-editing skill changed files outside the task scope.
+- A network skill called an unexpected endpoint.
+- A payment, email, posting, or deletion skill performed an irreversible or externally visible action.
+- The user says "undo that skill" or "that skill did the wrong thing."
+
 ```sh
 skillbreaker fail safe-weather-summary \
   --signal failed \
@@ -122,6 +137,8 @@ The command writes an incident event to `.skillbreaker/ledger.jsonl` and prints 
 
 ## 4. Recover
 
+`recover` is triggered after `fail`. It is not automatic by default because recovery may touch user data, provider state, files, or external accounts. The same actor that recorded the incident can call it immediately, or the user can run it later with the incident id.
+
 ```sh
 skillbreaker recover incident_xxx
 ```
@@ -140,6 +157,15 @@ Recovery strategy order:
 4. Stop for irreversible actions and ask for human/provider-specific recovery.
 
 If a generated recovery/deskill task exists for the skill, it is embedded in the recovery task. If a no-deskill blocker exists, it is included so the agent does not invent fake rollback steps.
+
+In an MCP host, the equivalent flow is:
+
+1. Agent detects the failure condition.
+2. Agent calls `skillbreaker_record_failure` with the skill name, signal, action, and punishment.
+3. SkillBreaker returns an incident id.
+4. Agent asks for permission if recovery may touch user data or external systems.
+5. Agent calls `skillbreaker_generate_recovery` with the incident id.
+6. Agent executes the generated recovery task only after normal user/tool permissions are satisfied.
 
 ## 5. List Results
 

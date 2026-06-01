@@ -58,7 +58,13 @@ Next: Require human confirmation or provider-native undo before running this irr
 
 ## Failure And Recovery
 
-When a skill fails or behaves harmfully, record the incident:
+`fail` is triggered when a skill run needs to be recorded as an incident. It can be called by:
+
+- the agent, when it sees a tool error, unsafe write, unexpected external call, policy violation, or user correction after a skill ran
+- the user, when they notice the skill did the wrong thing and want a recovery trail
+- an orchestrator, when a workflow step returns a failed or harmful status
+
+Example:
 
 ```sh
 skillbreaker fail my-skill \
@@ -69,7 +75,7 @@ skillbreaker fail my-skill \
 
 SkillBreaker writes the incident to `.skillbreaker/ledger.jsonl`, applies the chosen containment when supported, and prints an incident id.
 
-Generate the recovery task:
+`recover` is triggered after `fail`, using that incident id. The same agent, the user, or the orchestrator can call it:
 
 ```sh
 skillbreaker recover incident_xxx

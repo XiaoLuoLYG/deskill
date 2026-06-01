@@ -556,7 +556,7 @@ function writeAgentInstructions(projectRoot: string): IntegrationResult {
     "Before every agent skill call, use SkillBreaker as the trust gate for `SKILL.md` skills, MCP-like skill packages, marketplace skills, and tool bundles that behave like skills. This applies in Codex, Claude Code, Cursor, Gemini CLI, Qwen Code, CodeBuddy, Amazon Q, Kiro, VS Code/Copilot, Windsurf, JiuwenSwarm, and other MCP-capable CLIs.",
     "Call `skillbreaker_read_skill` first to load package evidence and local rule findings. Then use this host agent LLM to make the semantic risk and reversibility judgment and save it with `skillbreaker_save_check` using `analysis_mode: host_agent_llm`.",
     "If the skill is reversible, write a recovery/deskill task and save it with `skillbreaker_save_deskill`. If it is not reliably reversible, record blockers with `skillbreaker_mark_no_deskill`; do not invent fake rollback steps for payments, sent messages, permanent deletion, official filings, or other irreversible actions.",
-    "Treat `block` as a hard stop. Treat `review` as requiring explicit human approval before the skill call. For suspected harmful behavior, call `skillbreaker_record_failure`, generate recovery with `skillbreaker_generate_recovery`, then disable, quarantine, or ban the responsible skill.",
+    "Treat `block` as a hard stop. Treat `review` as requiring explicit human approval before the skill call. If you detect a tool error, unsafe write, unexpected external call, policy violation, or user correction after a skill runs, call `skillbreaker_record_failure` to create an incident. Then call `skillbreaker_generate_recovery` with that incident id before attempting recovery, and disable, quarantine, or ban the responsible skill when containment is needed.",
     "If MCP is unavailable, run `skillbreaker guard <path|url>` as a deterministic CLI fallback; its reports are labeled `analysis_mode: local_rules`.",
     "",
     "Useful MCP tools:",
@@ -738,7 +738,8 @@ Use this skill as the trust gate before every agent skill call. Security scanner
 3. If the skill is reversible, generate a recovery/deskill markdown task and persist it with \`skillbreaker_save_deskill\`.
 4. If the skill is not reliably reversible, persist blockers with \`skillbreaker_mark_no_deskill\`; do not invent fake rollback steps for payments, sent messages, permanent deletion, official filings, or other irreversible actions.
 5. Treat \`block\` as a hard stop. Treat \`review\` as requiring explicit human approval before the skill call.
-6. If a skill appears to have caused harmful behavior, call \`skillbreaker_record_failure\`, generate a recovery task with \`skillbreaker_generate_recovery\`, then quarantine, disable, uninstall, or ban the skill.
+6. If you detect a tool error, unsafe write, unexpected external call, policy violation, or user correction after a skill runs, call \`skillbreaker_record_failure\` to create an incident.
+7. Call \`skillbreaker_generate_recovery\` with that incident id before attempting recovery. Quarantine, disable, uninstall, or ban the skill when containment is needed.
 
 ## Host Notes
 
@@ -758,7 +759,8 @@ For ${host}, before every agent skill call involving a \`SKILL.md\` package, MCP
 - If MCP is unavailable, run \`skillbreaker guard <path-or-url>\` and clearly label it as \`analysis_mode: local_rules\`.
 - A \`block\` verdict is a hard stop.
 - A \`review\` verdict requires explicit human approval before the skill call.
-- On suspected harmful skill behavior, call \`skillbreaker_record_failure\`, generate recovery with \`skillbreaker_generate_recovery\`, and quarantine, disable, uninstall, or ban the skill.
+- If you detect a tool error, unsafe write, unexpected external call, policy violation, or user correction after a skill runs, call \`skillbreaker_record_failure\` to create an incident.
+- Call \`skillbreaker_generate_recovery\` with that incident id before attempting recovery. Quarantine, disable, uninstall, or ban the skill when containment is needed.
 `;
 }
 
