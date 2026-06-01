@@ -550,5 +550,5 @@ function writeExecutable(filePath: string, body: string): string {
 }
 
 function fakeClientEnv(bin: string): Record<string, string | undefined> {
-  return { ...process.env, PATH: bin };
+  return { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH || ""}` };
 }
