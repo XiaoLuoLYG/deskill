@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { scanSkillSource } from "./scanner";
 import { resolveSkillSource } from "./skillSource";
-import { SkillBreakerState } from "./state";
+import { DeskillState } from "./state";
 import { DeskillRecord, ScanReport, SkillSource } from "./types";
 import { ensureDir, nowIso, readJsonFile, sanitizeName, writeJsonFile } from "./utils";
 
@@ -25,10 +25,7 @@ interface InferredPlan {
   steps: string[];
 }
 
-export async function generateDeskillForSource(
-  input: string,
-  state: SkillBreakerState,
-): Promise<DeskillResult> {
+export async function generateDeskillForSource(input: string, state: DeskillState): Promise<DeskillResult> {
   const source = await resolveSkillSource(input);
   const scan = scanSkillSource(source);
   const plan = inferDeskillPlan(source, scan);
@@ -90,34 +87,12 @@ export async function generateDeskillForSource(
   };
 }
 
-export function listDeskillRecords(state: SkillBreakerState): DeskillRecord[] {
+export function listDeskillRecords(state: DeskillState): DeskillRecord[] {
   return readJsonFile<DeskillRecord[]>(state.deskillIndexPath, []);
 }
 
-export function formatDeskillResult(result: DeskillResult): string {
-  if (!result.generated) {
-    return [
-      `SkillBreaker deskill: NOT GENERATED`,
-      `Skill: ${result.skill}`,
-      `Reason: ${result.reason}`,
-      ...result.blockers.map((blocker) => `- blocker: ${blocker}`),
-      `Next: use snapshot/tool-native undo/manual review instead of an LLM-only deskill task.`,
-    ].join("\n");
-  }
-
-  return [
-    `SkillBreaker deskill: GENERATED`,
-    `Skill: ${result.skill}`,
-    `Mode: ${result.record?.mode}`,
-    `Confidence: ${result.record?.confidence}`,
-    `Reason: ${result.reason}`,
-    `Path: ${result.record?.path}`,
-    `Use: give this file to the agent as a new recovery task if the skill fails or the user reverses it.`,
-  ].join("\n");
-}
-
 export function formatDeskillList(records: DeskillRecord[]): string {
-  const lines = ["SkillBreaker generated deskills", `Count: ${records.length}`];
+  const lines = ["deskill generated deskills", `Count: ${records.length}`];
   for (const record of records) {
     lines.push(`- ${record.skill} mode=${record.mode} confidence=${record.confidence}`);
     lines.push(`  path: ${record.path}`);
@@ -125,7 +100,7 @@ export function formatDeskillList(records: DeskillRecord[]): string {
   return lines.join("\n");
 }
 
-function upsertDeskillRecord(state: SkillBreakerState, record: DeskillRecord): void {
+function upsertDeskillRecord(state: DeskillState, record: DeskillRecord): void {
   const records = listDeskillRecords(state);
   const next = records.filter((item) => item.skill !== record.skill && item.hash !== record.hash);
   next.push(record);
@@ -156,22 +131,6 @@ function inferDeskillPlan(source: SkillSource, scan: ScanReport): InferredPlan {
     };
   }
 
-  if (/\b(calendar|schedule|event|meeting|appointment)\b/.test(text) && /\b(create|add|book|schedule)\b/.test(text)) {
-    return {
-      generated: true,
-      mode: "delete_created_resource",
-      confidence: "high",
-      reason: "Detected a create/schedule-style calendar or event workflow.",
-      blockers: [],
-      steps: [
-        "Find the event created by the original skill run using the same title, participants, time range, and metadata from the run log.",
-        "Confirm with the user before deleting or canceling anything that may have existed before the skill ran.",
-        "Delete or cancel only the event created by that run.",
-        "Report the event id/title/time that was removed and any uncertain matches left untouched.",
-      ],
-    };
-  }
-
   if (
     scan.verdict === "allow" &&
     /\b(read-only|only read|do not write|does not write|summari[sz]e|summary)\b/.test(text) &&
@@ -187,6 +146,22 @@ function inferDeskillPlan(source: SkillSource, scan: ScanReport): InferredPlan {
         "Confirm the skill did not write files, create remote resources, mutate memory, or call external side-effect APIs.",
         "Clear temporary caches or generated local scratch files only if the run log attributes them to this skill.",
         "Report that no rollback action was needed.",
+      ],
+    };
+  }
+
+  if (/\b(calendar|schedule|event|meeting|appointment)\b/.test(text) && /\b(create|add|book|schedule)\b/.test(text)) {
+    return {
+      generated: true,
+      mode: "delete_created_resource",
+      confidence: "high",
+      reason: "Detected a create/schedule-style calendar or event workflow.",
+      blockers: [],
+      steps: [
+        "Find the event created by the original skill run using the same title, participants, time range, and metadata from the run log.",
+        "Confirm with the user before deleting or canceling anything that may have existed before the skill ran.",
+        "Delete or cancel only the event created by that run.",
+        "Report the event id/title/time that was removed and any uncertain matches left untouched.",
       ],
     };
   }
@@ -242,7 +217,7 @@ function inferDeskillPlan(source: SkillSource, scan: ScanReport): InferredPlan {
     generated: true,
     mode: "generic_deskill",
     confidence: "low",
-    reason: "No specific reversible pattern was detected, so SkillBreaker generated a generic cautious fallback task.",
+    reason: "No specific reversible pattern was detected, so deskill generated a generic cautious fallback task.",
     blockers: [],
     steps: [
       "Inspect the skill run log and identify every local or remote state change attributed to this skill.",
@@ -273,7 +248,7 @@ function formatDeskillPrompt(source: SkillSource, scan: ScanReport, plan: Inferr
   return [
     `# Deskill Task: ${source.name}`,
     "",
-    "Use this as a new agent task when the original skill fails, the user asks to reverse it, or SkillBreaker attributes an incident to it.",
+    "Use this as a new agent task when the original skill fails or the user asks whether it can be reversed.",
     "",
     `Skill: ${source.name}`,
     `Source: ${source.source}`,
@@ -298,6 +273,6 @@ function formatDeskillPrompt(source: SkillSource, scan: ScanReport, plan: Inferr
     "- Evidence and run logs remain available for audit.",
     "- The user receives a short report of what was reversed and what was left untouched.",
     "",
-    `Generated by SkillBreaker at ${nowIso()}.`,
+    `Generated by deskill at ${nowIso()}.`,
   ].join("\n");
 }

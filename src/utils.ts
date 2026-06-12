@@ -101,7 +101,7 @@ export function hashSkillFiles(files: Array<{ relativePath: string; content: str
 
 export function walkTextFiles(rootDir: string): Array<{ absolutePath: string; relativePath: string; content: string; size: number }> {
   const out: Array<{ absolutePath: string; relativePath: string; content: string; size: number }> = [];
-  const ignored = new Set([".git", "node_modules", "dist", "build", ".skillbreaker", "__pycache__"]);
+  const ignored = new Set([".git", "node_modules", "dist", "build", ".skillbreaker", ".deskill", "__pycache__"]);
   const maxSize = 1024 * 1024;
 
   function walk(dir: string): void {
@@ -141,7 +141,7 @@ export function walkTextFiles(rootDir: string): Array<{ absolutePath: string; re
 export function copyDir(src: string, dest: string): void {
   ensureDir(dest);
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
-    if (entry.name === ".git" || entry.name === "node_modules" || entry.name === ".skillbreaker") {
+    if (entry.name === ".git" || entry.name === "node_modules" || entry.name === ".skillbreaker" || entry.name === ".deskill") {
       continue;
     }
     const from = path.join(src, entry.name);

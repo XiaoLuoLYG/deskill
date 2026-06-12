@@ -64,7 +64,7 @@ async function resolveUrlSkillSource(input: string): Promise<SkillSource> {
   for (const url of candidates) {
     try {
       const response = await fetch(url, {
-        headers: { "user-agent": "skillbreaker/0.1" },
+        headers: { "user-agent": "deskill/0.1" },
       });
       if (!response.ok) {
         errors.push(`${url}: HTTP ${response.status}`);
@@ -150,7 +150,7 @@ function parseGitHubRepoUrl(input: string): GitHubRepoTarget | undefined {
 }
 
 function resolveGitHubRepoSkillSource(input: string, target: GitHubRepoTarget): SkillSource {
-  const checkoutRoot = fs.mkdtempSync(path.join(os.tmpdir(), "skillbreaker-github-"));
+  const checkoutRoot = fs.mkdtempSync(path.join(os.tmpdir(), "deskill-github-"));
   const repoDir = path.join(checkoutRoot, "repo");
   const cloneArgs = ["clone", "--depth", "1"];
   if (target.subdir) {

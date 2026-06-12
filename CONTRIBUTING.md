@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve SkillBreaker.
+Thanks for helping improve deskill.
 
 ## Development Setup
 
@@ -9,17 +9,12 @@ npm install
 npm test
 ```
 
-Run the local one-line bootstrap check:
+Run the local CLI fallback:
 
 ```sh
-SANDBOX=/tmp/skillbreaker-dev
-rm -rf "$SANDBOX"
-mkdir -p "$SANDBOX/project"
-node dist/src/cli.js init --all --verify --launcher local \
-  --project "$SANDBOX/project" \
-  --config "$SANDBOX/jiuwen/config.yaml" \
-  --workspace "$SANDBOX/jiuwen-data/agent/workspace" \
-  --state "$SANDBOX/state"
+npm run build
+node dist/src/cli.js guard examples/safe-skill
+node dist/src/cli.js list
 ```
 
 Check package contents:
@@ -28,26 +23,12 @@ Check package contents:
 npm pack --dry-run
 ```
 
-## Adding An Agent Host
-
-Add a host only when there is a stable documented config surface or a clearly testable CLI contract.
-
-Update:
-
-- `src/integrations.ts` for config writing and host metadata.
-- `src/doctor.ts` for config and real-client verification.
-- `tests/integrations.test.ts` for generated config, matrix output, and fake CLI checks when possible.
-- `README.md` supported-host and command documentation.
-
-Prefer config-only support plus explicit `manual` verification over pretending a GUI/session client can be fully verified from CI.
-
 ## Pull Request Checklist
 
 - `npm test` passes.
-- `node dist/src/cli.js agents --json` includes the expected host metadata.
-- A clean `init --all --verify --launcher local` still passes.
-- `npm pack --dry-run` includes the expected public files.
-- README changes match actual CLI behavior.
+- `npm run release:check` passes.
+- `npm pack --dry-run` does not include local state, demos, generated agent configs, or unrelated docs.
+- README and root `SKILL.md` match the actual CLI/MCP behavior.
 
 ## Reporting Security Issues
 

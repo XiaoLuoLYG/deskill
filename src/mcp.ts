@@ -1,18 +1,12 @@
 import readline from "node:readline";
-import { formatScanReport } from "./report";
-import { scanSkillSource } from "./scanner";
-import { resolveSkillSource } from "./skillSource";
-import { SkillBreakerState } from "./state";
-import { generateRecoveryTask } from "./recovery";
 import {
-  disableSkill,
+  markNoDeskillRecord,
   readSkillForGuard,
-  recordFailureSignal,
   saveCheckRecord,
   saveDeskillRecord,
-  markNoDeskillRecord,
 } from "./guard";
-import { AnalysisMode, DeskillMode, Severity } from "./types";
+import { DeskillState } from "./state";
+import { AnalysisMode, DeskillMode } from "./types";
 
 interface JsonRpcRequest {
   jsonrpc?: string;
@@ -23,7 +17,7 @@ interface JsonRpcRequest {
 
 export async function runMcpServer(): Promise<void> {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: false });
-  const state = new SkillBreakerState();
+  const state = new DeskillState();
   state.ensure();
 
   rl.on("line", (line) => {
@@ -31,7 +25,7 @@ export async function runMcpServer(): Promise<void> {
   });
 }
 
-async function handleLine(line: string, state: SkillBreakerState): Promise<void> {
+async function handleLine(line: string, state: DeskillState): Promise<void> {
   let req: JsonRpcRequest;
   try {
     req = JSON.parse(line) as JsonRpcRequest;
@@ -51,19 +45,19 @@ async function handleLine(line: string, state: SkillBreakerState): Promise<void>
   }
 }
 
-async function dispatch(req: JsonRpcRequest, state: SkillBreakerState): Promise<unknown> {
+async function dispatch(req: JsonRpcRequest, state: DeskillState): Promise<unknown> {
   if (req.method === "initialize") {
     return {
       protocolVersion: "2024-11-05",
       capabilities: { tools: {} },
-      serverInfo: { name: "skillbreaker", version: "0.1.0" },
+      serverInfo: { name: "deskill", version: "0.1.0" },
     };
   }
   if (req.method === "tools/list") {
     return {
       tools: [
         {
-          name: "skillbreaker_read_skill",
+          name: "deskill_read_skill",
           description: "Read a SKILL.md package, metadata, files, hash, and deterministic local rule findings for host-LLM review.",
           inputSchema: {
             type: "object",
@@ -72,8 +66,8 @@ async function dispatch(req: JsonRpcRequest, state: SkillBreakerState): Promise<
           },
         },
         {
-          name: "skillbreaker_save_check",
-          description: "Persist the host agent LLM's final skill trust/reversibility verdict, reasoning, and findings.",
+          name: "deskill_save_check",
+          description: "Persist the host agent LLM's final skill trust and reversibility verdict.",
           inputSchema: {
             type: "object",
             properties: {
@@ -91,8 +85,8 @@ async function dispatch(req: JsonRpcRequest, state: SkillBreakerState): Promise<
           },
         },
         {
-          name: "skillbreaker_save_deskill",
-          description: "Persist a generated recovery/deskill markdown task written by the host agent LLM.",
+          name: "deskill_save_deskill",
+          description: "Persist a recovery/deskill markdown task written by the host agent LLM.",
           inputSchema: {
             type: "object",
             properties: {
@@ -109,7 +103,7 @@ async function dispatch(req: JsonRpcRequest, state: SkillBreakerState): Promise<
           },
         },
         {
-          name: "skillbreaker_mark_no_deskill",
+          name: "deskill_mark_no_deskill",
           description: "Persist that no reliable rollback can be generated and record blockers.",
           inputSchema: {
             type: "object",
@@ -124,75 +118,16 @@ async function dispatch(req: JsonRpcRequest, state: SkillBreakerState): Promise<
             required: ["skill", "source", "hash", "reason"],
           },
         },
-        {
-          name: "skillbreaker_record_failure",
-          description: "Record a failed, reversed, or harmful skill signal and choose punishment.",
-          inputSchema: {
-            type: "object",
-            properties: {
-              skill: { type: "string" },
-              adapter: { type: "string" },
-              workspace: { type: "string" },
-              signal: { type: "string" },
-              action: { type: "string" },
-              reason: { type: "string" },
-              punish: { type: "string", enum: ["disable", "quarantine", "uninstall", "ban", "record"] },
-              severity: { type: "string", enum: ["info", "low", "medium", "high", "critical"] },
-              harmful: { type: "boolean" },
-            },
-            required: ["skill"],
-          },
-        },
-        {
-          name: "skillbreaker_disable_skill",
-          description: "Disable or quarantine a skill where the active adapter supports it.",
-          inputSchema: {
-            type: "object",
-            properties: {
-              skill: { type: "string" },
-              adapter: { type: "string" },
-              workspace: { type: "string" },
-            },
-            required: ["skill"],
-          },
-        },
-        {
-          name: "skillbreaker_generate_recovery",
-          description: "Generate a recovery task for a SkillBreaker incident id.",
-          inputSchema: {
-            type: "object",
-            properties: { incident_id: { type: "string" } },
-            required: ["incident_id"],
-          },
-        },
-        {
-          name: "skillbreaker_scan",
-          description: "Compatibility alias: scan a local or remote SKILL.md package with local rules.",
-          inputSchema: {
-            type: "object",
-            properties: { path: { type: "string" } },
-            required: ["path"],
-          },
-        },
-        {
-          name: "skillbreaker_restore",
-          description: "Compatibility alias for skillbreaker_generate_recovery.",
-          inputSchema: {
-            type: "object",
-            properties: { incident_id: { type: "string" } },
-            required: ["incident_id"],
-          },
-        },
       ],
     };
   }
   if (req.method === "tools/call") {
     const name = String(req.params?.name || "");
     const args = (req.params?.arguments || {}) as Record<string, unknown>;
-    if (name === "skillbreaker_read_skill") {
+    if (name === "deskill_read_skill") {
       return jsonText(await readSkillForGuard(requiredString(args.path, "path")));
     }
-    if (name === "skillbreaker_save_check") {
+    if (name === "deskill_save_check") {
       return jsonText(saveCheckRecord(state, {
         skill: requiredString(args.skill, "skill"),
         source: requiredString(args.source, "source"),
@@ -205,7 +140,7 @@ async function dispatch(req: JsonRpcRequest, state: SkillBreakerState): Promise<
         finalFindings: args.final_findings || args.finalFindings,
       }));
     }
-    if (name === "skillbreaker_save_deskill") {
+    if (name === "deskill_save_deskill") {
       return jsonText(saveDeskillRecord(state, {
         skill: requiredString(args.skill, "skill"),
         source: requiredString(args.source, "source"),
@@ -217,7 +152,7 @@ async function dispatch(req: JsonRpcRequest, state: SkillBreakerState): Promise<
         analysisMode: analysisMode(args.analysis_mode || args.analysisMode),
       }));
     }
-    if (name === "skillbreaker_mark_no_deskill") {
+    if (name === "deskill_mark_no_deskill") {
       return jsonText(markNoDeskillRecord(state, {
         skill: requiredString(args.skill, "skill"),
         source: requiredString(args.source, "source"),
@@ -226,39 +161,6 @@ async function dispatch(req: JsonRpcRequest, state: SkillBreakerState): Promise<
         blockers: args.blockers,
         analysisMode: analysisMode(args.analysis_mode || args.analysisMode),
       }));
-    }
-    if (name === "skillbreaker_record_failure") {
-      return jsonText(recordFailureSignal(state, {
-        skill: requiredString(args.skill, "skill"),
-        adapter: stringValue(args.adapter),
-        workspace: stringValue(args.workspace),
-        signal: stringValue(args.signal),
-        action: stringValue(args.action),
-        reason: stringValue(args.reason),
-        punish: stringValue(args.punish),
-        severity: severity(args.severity),
-        harmful: typeof args.harmful === "boolean" ? args.harmful : undefined,
-      }));
-    }
-    if (name === "skillbreaker_disable_skill") {
-      return jsonText(disableSkill(state, {
-        skill: requiredString(args.skill, "skill"),
-        adapter: stringValue(args.adapter),
-        workspace: stringValue(args.workspace),
-      }));
-    }
-    if (name === "skillbreaker_generate_recovery") {
-      const result = generateRecoveryTask(state, requiredString(args.incident_id, "incident_id"));
-      return jsonText(result);
-    }
-    if (name === "skillbreaker_scan") {
-      const source = await resolveSkillSource(requiredString(args.path, "path"));
-      const report = scanSkillSource(source);
-      return { content: [{ type: "text", text: formatScanReport(report) }] };
-    }
-    if (name === "skillbreaker_restore") {
-      const result = generateRecoveryTask(state, requiredString(args.incident_id, "incident_id"));
-      return { content: [{ type: "text", text: result.prompt }] };
     }
     throw new Error(`Unknown tool: ${name}`);
   }
@@ -311,13 +213,6 @@ function deskillMode(value: unknown): DeskillMode | undefined {
 
 function confidence(value: unknown): "high" | "medium" | "low" | undefined {
   if (value === "high" || value === "medium" || value === "low") {
-    return value;
-  }
-  return undefined;
-}
-
-function severity(value: unknown): Severity | undefined {
-  if (value === "info" || value === "low" || value === "medium" || value === "high" || value === "critical") {
     return value;
   }
   return undefined;

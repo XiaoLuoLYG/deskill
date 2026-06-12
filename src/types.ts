@@ -1,5 +1,3 @@
-import type { AgentHostId } from "./integrations";
-
 export type Verdict = "allow" | "review" | "block" | "quarantine";
 
 export type Severity = "info" | "low" | "medium" | "high" | "critical";
@@ -77,22 +75,6 @@ export interface ScanReport {
   scannedAt: string;
 }
 
-export interface RegistryEntry {
-  name: string;
-  source: string;
-  adapter: string;
-  hash: string;
-  version?: string;
-  author?: string;
-  verdict: Verdict;
-  status: "available" | "installed" | "review" | "blocked" | "quarantined" | "uninstalled" | "banned";
-  workspace?: string;
-  installedPath?: string;
-  quarantinePath?: string;
-  lastIncidentId?: string;
-  updatedAt: string;
-}
-
 export interface DeskillRecord {
   skill: string;
   source: string;
@@ -141,45 +123,11 @@ export interface GuardResultRecord {
   updatedAt: string;
 }
 
-export interface DenylistEntry {
-  type: "name" | "hash" | "source";
-  value: string;
-  reason: string;
-  createdAt: string;
-}
-
-export interface McpLauncher {
-  command: string;
-  args: string[];
-  cwd: string;
-  env: Record<string, string>;
-}
-
-export interface Registry {
-  version: 1;
-  skills: Record<string, RegistryEntry>;
-  denylist: DenylistEntry[];
-}
-
 export interface LedgerEvent {
   id: string;
   timestamp: string;
-  type:
-    | "scan"
-    | "install"
-    | "install_blocked"
-    | "protect"
-    | "audit"
-    | "guard"
-    | "deskill"
-    | "no_deskill"
-    | "incident"
-    | "restore"
-    | "quarantine"
-    | "uninstall"
-    | "ban";
+  type: "scan" | "guard" | "deskill" | "no_deskill";
   skill?: string;
-  adapter?: string;
   source?: string;
   hash?: string;
   verdict?: Verdict;
@@ -189,31 +137,6 @@ export interface LedgerEvent {
 }
 
 export interface CliOptions {
-  adapter?: string;
-  workspace?: string;
   state?: string;
-  config?: string;
-  project?: string;
-  agents?: AgentHostId[];
-  scope?: "project" | "user";
-  launcher?: "npx" | "local";
-  packageSpec?: string;
   json?: boolean;
-  force?: boolean;
-  allowReview?: boolean;
-  writeEvolution?: boolean;
-  all?: boolean;
-  skipInstructions?: boolean;
-  skipGuardSkill?: boolean;
-  verify?: boolean;
-  noVerify?: boolean;
-  realClients?: boolean;
-  requireRealClients?: boolean;
-  env?: Record<string, string | undefined>;
-  reason?: string;
-  action?: string;
-  signal?: string;
-  punish?: string;
-  severity?: Severity;
-  harmful?: boolean;
 }

@@ -1,64 +1,13 @@
-# SkillBreaker
+# deskill
 
-Trust every agent skill before it runs.
+Installable guard skill for agent skills.
 
-SkillBreaker is a runtime trust gate for agent skills, MCP-like tool packages, marketplace skills, and tool bundles. It sits between the agent and the skill call, decides whether the call should proceed, and prepares recovery before state changes happen.
-
-Most scanners stop at detection. SkillBreaker turns risk signals into an operating decision:
-
-- run, review, block, or quarantine
-- reversible, no-deskill, or recovery-ready
-- incident recorded, skill contained, recovery task generated
-
-Use SkillBreaker when agents can install or run third-party skills and every skill call needs a clear answer: can it be trusted, can it be reversed, and what happens if it fails?
-
-## Core Features
-
-### Agent-Native Trust Gate
-
-Run SkillBreaker before each skill call:
-
-```sh
-skillbreaker guard ./my-skill
-```
-
-The guard result tells the agent whether to run, ask for review, block, or quarantine the skill.
-
-### Reversibility Check
-
-SkillBreaker checks whether the skill's effects can realistically be undone. Safe create/update workflows can receive a recovery task. Irreversible actions such as payments, sent messages, filings, and permanent deletion are marked as no-deskill instead of receiving fake rollback steps.
-
-### Recovery Task Generation
-
-For reversible skills, SkillBreaker writes a recovery/deskill task under `.skillbreaker/deskills/`. Agents can use this task later if the user asks to undo the skill or if an incident is recorded.
-
-### Incident And Containment Flow
-
-When an agent, user, or orchestrator detects a failed or harmful skill run:
-
-```sh
-skillbreaker fail my-skill --signal harmful --punish disable
-skillbreaker recover incident_xxx
-```
-
-`fail` records the incident and applies containment when supported. `recover` generates a recovery task from the incident, the earlier guard decision, and any available deskill or no-deskill record.
-
-### Works With Existing Agent Workflows
-
-SkillBreaker connects to Codex, Claude Code, Cursor, Gemini CLI, Qwen Code, CodeBuddy, Kiro, VS Code / GitHub Copilot, Amazon Q Developer, Windsurf, JiuwenSwarm, and other MCP-capable hosts.
-
-It can run as an MCP server inside the host agent or as a deterministic CLI fallback.
+`deskill` helps an agent decide whether a `SKILL.md` package, MCP-like skill bundle, marketplace skill, or tool bundle should run, and whether its effects can realistically be reversed. It keeps the project surface small: one skill, one CLI fallback, four MCP tools, and local `.deskill/` evidence.
 
 ## Install
 
 ```sh
-npx -y skillbreaker setup
-```
-
-Limit setup to selected hosts:
-
-```sh
-skillbreaker setup --agents codex,claude-code,cursor,gemini-cli
+npm install -g deskill
 ```
 
 Local checkout:
@@ -66,22 +15,44 @@ Local checkout:
 ```sh
 npm install
 npm test
-node dist/src/cli.js setup --launcher local
+node dist/src/cli.js guard examples/safe-skill
 ```
 
-## Commands
+## Use
 
-| Command | Purpose |
-| --- | --- |
-| `skillbreaker setup` | Connect SkillBreaker to agent workflows. |
-| `skillbreaker guard <skill>` | Decide whether a skill call should proceed. |
-| `skillbreaker fail <skill>` | Record a failed or harmful skill run. |
-| `skillbreaker recover <incident-id>` | Generate a recovery task for an incident. |
-| `skillbreaker list` | Show guard decisions, recovery tasks, blockers, and incidents. |
+The preferred path is to install or reference the root [SKILL.md](SKILL.md) in the host agent. The host agent should call the MCP tools before every skill call:
 
-Advanced commands such as `check`, `scan`, `deskill`, `install`, `protect`, `audit`, `doctor`, and `manual-checks` are available for automation and diagnostics.
+1. `deskill_read_skill`
+2. `deskill_save_check`
+3. `deskill_save_deskill` or `deskill_mark_no_deskill`
 
-See [docs/USAGE.md](docs/USAGE.md) for the full CLI and MCP workflow.
+CLI fallback:
+
+```sh
+deskill guard ./my-skill
+deskill list
+deskill mcp-serve
+```
+
+Example outcomes:
+
+- `examples/safe-skill`: allow and save a no-state-change deskill task.
+- `examples/malicious-skill`: block on prompt injection, credential access, and exfiltration findings.
+- `examples/irreversible-skill`: save a no-deskill blocker for payment-like side effects.
+
+State defaults to `.deskill/`, or `DESKILL_STATE_DIR` for MCP hosts.
+
+## Scope
+
+`deskill` keeps only the core guard workflow:
+
+- local evidence and deterministic rule findings
+- host-agent LLM risk and reversibility judgment
+- recorded allow/review/block/quarantine decision
+- generated deskill task for reversible skills
+- no-deskill blocker record for irreversible actions
+
+It intentionally does not include agent-host setup, platform adapters, incident containment, recovery automation, or doctor/readiness commands. See [docs/advanced.md](docs/advanced.md) for MCP and packaging details.
 
 ## Project
 

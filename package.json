@@ -1,15 +1,15 @@
 {
-  "name": "skillbreaker",
+  "name": "deskill",
   "version": "0.1.0",
-  "description": "Runtime trust gate for agent skills with reversibility checks, incident records, and recovery tasks.",
+  "description": "Installable agent skill guard for trust and reversibility checks.",
   "license": "Apache-2.0",
-  "homepage": "https://github.com/XiaoLuoLYG/skillbreaker#readme",
+  "homepage": "https://github.com/XiaoLuoLYG/deskill#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/XiaoLuoLYG/skillbreaker.git"
+    "url": "git+https://github.com/XiaoLuoLYG/deskill.git"
   },
   "bugs": {
-    "url": "https://github.com/XiaoLuoLYG/skillbreaker/issues"
+    "url": "https://github.com/XiaoLuoLYG/deskill/issues"
   },
   "keywords": [
     "agent",
@@ -19,40 +19,38 @@
     "model-context-protocol",
     "skills",
     "skill",
-    "skillbreaker",
+    "deskill",
     "agent-safety",
     "agent-security",
     "skill-security",
     "mcp-security",
     "reversibility",
     "rollback",
-    "incident-response",
-    "jiuwenswarm",
     "security",
     "guardrails",
     "cli"
   ],
   "type": "commonjs",
   "bin": {
-    "skillbreaker": "dist/src/cli.js"
+    "deskill": "dist/src/cli.js"
   },
   "files": [
     "dist/src",
+    "SKILL.md",
     "README.md",
     "LICENSE",
     "CHANGELOG.md",
     "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
-    "docs",
-    "examples",
-    "scripts/validate-jiuwenswarm.sh"
+    "docs/advanced.md",
+    "examples"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "rm -rf dist && tsc -p tsconfig.json",
     "test": "npm run build && node --test --test-concurrency=1 dist/tests/*.test.js",
     "check": "npm test",
-    "release:check": "npm test && node dist/src/cli.js agents --json > /tmp/skillbreaker-agents.json && npm pack --dry-run",
+    "release:check": "npm test && node dist/src/cli.js help > /tmp/deskill-help.txt && npm pack --dry-run",
     "prepack": "npm run build"
   },
   "devDependencies": {

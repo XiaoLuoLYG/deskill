@@ -1,6 +1,6 @@
 # Security Policy
 
-SkillBreaker is a security-oriented guardrail for agent skills, but V1 should still be treated as defense in depth, not as a sandbox.
+deskill is a security-oriented guardrail for agent skills, but V1 should still be treated as defense in depth, not as a sandbox.
 
 ## Supported Versions
 
@@ -18,7 +18,7 @@ Include:
 
 - Affected version or commit.
 - Reproduction steps.
-- Impact and likely affected command or adapter.
+- Impact and likely affected command or MCP tool.
 - Any relevant `SKILL.md` fixture or redacted sample.
 
 ## Scope
@@ -27,11 +27,10 @@ Relevant reports include:
 
 - Skill scanner bypasses for credential exfiltration, destructive shell, prompt override, or hidden payloads.
 - MCP server behavior that exposes unintended filesystem or process access.
-- Quarantine, denylist, or registry behavior that can be bypassed.
-- Adapter bugs that install a blocked skill or fail open.
+- Saved guard decisions, deskill tasks, or no-deskill blockers that can be bypassed or corrupted.
 
 Out of scope:
 
 - Reports requiring malicious local administrator access.
-- General model jailbreaks with no SkillBreaker-specific bypass.
+- General model jailbreaks with no deskill-specific bypass.
 - Denial-of-service reports that only exhaust local CPU or disk through expected local CLI usage.

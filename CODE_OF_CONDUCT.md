@@ -1,6 +1,6 @@
 # Code of Conduct
 
-SkillBreaker follows the Contributor Covenant Code of Conduct.
+deskill follows the Contributor Covenant Code of Conduct.
 
 ## Our Pledge
 
