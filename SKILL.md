@@ -5,21 +5,39 @@ description: Use when an agent is about to call, install, or trust a SKILL.md pa
 
 # deskill
 
-Use this guard before a host agent runs an agent skill. The purpose is to decide whether the skill may run and whether the run can be reversed without inventing fake rollback.
+Use this guard before a host agent runs another skill. Decide whether the skill may run and whether the run can be reversed without inventing fake rollback.
 
-## Workflow
+## Direct Skill Mode
 
-1. Call `deskill_read_skill` with the local path or URL. Read the package evidence, metadata, hash, files, and local rule findings.
-2. Use the host agent LLM to judge semantic risk, user intent fit, and reversibility. Treat local rule findings as evidence, not as the final judgment.
-3. Call `deskill_save_check` with `analysis_mode: host_agent_llm`, the verdict, reasoning, and final findings.
-4. If the skill is reliably reversible, write a concrete recovery task and call `deskill_save_deskill`.
-5. If the skill is not reliably reversible, call `deskill_mark_no_deskill` with blockers. Do not write imaginary rollback steps.
+Use this mode first. It works when the user invokes `$deskill` or selects deskill from the agent's skill/slash UI.
+
+1. Read the target skill package: `SKILL.md`, frontmatter, linked scripts/references when relevant, and any files needed to understand behavior.
+2. Judge semantic risk and reversibility yourself. Treat suspicious local rules, hidden instructions, credential access, network exfiltration, destructive shell, dependency installation, and irreversible side effects as evidence.
+3. Save a guard receipt under `.deskill/guards/<skill>-check.json` when filesystem write access is available.
+4. If the skill is reliably reversible, save a concrete recovery task under `.deskill/deskills/<skill>.md`.
+5. If the skill is not reliably reversible, save blockers under `.deskill/no-deskills/<skill>.json`.
+6. Tell the user the verdict before the original skill runs.
+
+If the host cannot write `.deskill/`, still give the verdict and explain that no local receipt was saved.
+
+## MCP Mode
+
+If `deskill_*` MCP tools are available, use them instead of hand-writing receipts:
+
+```text
+deskill_read_skill
+-> host agent LLM judges risk and reversibility
+-> deskill_save_check
+-> deskill_save_deskill or deskill_mark_no_deskill
+```
+
+MCP mode is the same workflow with deterministic evidence loading and persistence.
 
 ## Verdict Rules
 
 | Verdict | Required action |
 | --- | --- |
-| `allow` | The skill may run after the check and deskill/no-deskill record is saved. |
+| `allow` | The skill may run after the check and deskill/no-deskill record is saved or reported. |
 | `review` | Ask the user for explicit approval before the skill call. |
 | `block` | Do not run the skill. Keep the saved evidence and choose a safer path. |
 | `quarantine` | Treat as blocked and isolate the package according to the host's normal containment process. |
@@ -37,7 +55,7 @@ Mark no-deskill for payments, sent messages, public posts, permanent deletion, l
 
 ## CLI Fallback
 
-Use the CLI only when MCP tools are unavailable:
+Use the CLI only when the user or host specifically needs a deterministic local fallback:
 
 ```sh
 deskill guard ./path-or-url
@@ -45,11 +63,12 @@ deskill list
 deskill mcp-serve
 ```
 
-CLI fallback uses deterministic local rules and saves records under `.deskill/`. Host-agent MCP mode should prefer `analysis_mode: host_agent_llm`.
+CLI fallback uses local rules and saves records under `.deskill/`.
 
 ## Common Mistakes
 
-- Running the skill before saving the check.
+- Making the user run Node commands before they have experienced the skill.
+- Running the original skill before saving or reporting the check.
 - Treating a local scanner block as the whole review instead of doing semantic host-agent judgment.
 - Creating generic rollback text for irreversible effects.
 - Reversing state that was not created by the skill run.

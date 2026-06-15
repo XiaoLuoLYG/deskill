@@ -2,62 +2,65 @@
 
 Installable guard skill for agent skills.
 
-`deskill` helps an agent decide whether a `SKILL.md` package, MCP-like skill bundle, marketplace skill, or tool bundle should run, and whether its effects can realistically be reversed. It keeps the project surface small: one skill, one CLI fallback, four MCP tools, and local `.deskill/` evidence.
+`deskill` is meant to be used as a skill first: install it, invoke it from your agent's skill or slash entry, and ask it to inspect another skill before that skill runs. The Node CLI is only a fallback/runtime helper, not the first user experience.
 
-## Install
+## Install As A Skill
+
+For Codex:
+
+```sh
+git clone https://github.com/XiaoLuoLYG/deskill.git /tmp/deskill
+mkdir -p ~/.codex/skills/deskill
+cp -R /tmp/deskill/SKILL.md /tmp/deskill/agents ~/.codex/skills/deskill/
+```
+
+Restart or refresh the agent session, then invoke `deskill` from the skill/slash picker or say:
+
+```text
+Use $deskill to inspect this skill before running it: <path-or-url>
+```
+
+## Try The Ability
+
+Use the examples in this repo or paste any `SKILL.md` package path/URL:
+
+```text
+Use $deskill to inspect examples/safe-skill before running it.
+Use $deskill to inspect examples/malicious-skill before running it.
+Use $deskill to inspect examples/irreversible-skill before running it.
+```
+
+Expected outcomes:
+
+- `safe-skill`: allow and save a no-state-change deskill task.
+- `malicious-skill`: block on prompt injection, credential access, or exfiltration findings.
+- `irreversible-skill`: save a no-deskill blocker for payment-like side effects.
+
+`deskill` writes small local receipts under `.deskill/` so future agents can see what was checked, what was allowed or blocked, and whether rollback is possible. You do not need to care about this folder for the first experience.
+
+## Optional Runtime
+
+The npm package is for hosts that want MCP tools or a deterministic CLI fallback:
 
 ```sh
 npm install -g deskill
+deskill mcp-serve
+deskill guard <skill-path-or-url>
+deskill list
 ```
 
-Local checkout:
+Local development:
 
 ```sh
 npm install
-npm test
-node dist/src/cli.js guard examples/safe-skill
+npm run release:check
 ```
-
-## Use
-
-The preferred path is to install or reference the root [SKILL.md](SKILL.md) in the host agent. The host agent should call the MCP tools before every skill call:
-
-1. `deskill_read_skill`
-2. `deskill_save_check`
-3. `deskill_save_deskill` or `deskill_mark_no_deskill`
-
-CLI fallback:
-
-```sh
-deskill guard ./my-skill
-deskill list
-deskill mcp-serve
-```
-
-Example outcomes:
-
-- `examples/safe-skill`: allow and save a no-state-change deskill task.
-- `examples/malicious-skill`: block on prompt injection, credential access, and exfiltration findings.
-- `examples/irreversible-skill`: save a no-deskill blocker for payment-like side effects.
-
-State defaults to `.deskill/`, or `DESKILL_STATE_DIR` for MCP hosts.
-
-## Scope
-
-`deskill` keeps only the core guard workflow:
-
-- local evidence and deterministic rule findings
-- host-agent LLM risk and reversibility judgment
-- recorded allow/review/block/quarantine decision
-- generated deskill task for reversible skills
-- no-deskill blocker record for irreversible actions
-
-It intentionally does not include agent-host setup, platform adapters, incident containment, recovery automation, or doctor/readiness commands. See [docs/advanced.md](docs/advanced.md) for MCP and packaging details.
 
 ## Project
 
+- [Skill](SKILL.md)
+- [Advanced notes](docs/advanced.md)
 - [Changelog](CHANGELOG.md)
-- [Contributing](CONTRIBUTING.md)
 - [Security](SECURITY.md)
 
 ## License

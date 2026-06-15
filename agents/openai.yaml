@@ -1,0 +1,4 @@
+interface:
+  display_name: "deskill"
+  short_description: "Guard agent skills before they run"
+  default_prompt: "Use $deskill to inspect a skill package before an agent runs it."
