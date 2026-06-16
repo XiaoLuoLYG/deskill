@@ -16,9 +16,27 @@ Use this mode first. It works when the user invokes `$deskill` or selects deskil
 3. Save a guard receipt under `.deskill/guards/<skill>-check.json` when filesystem write access is available.
 4. If the skill is reliably reversible, save a concrete recovery task under `.deskill/deskills/<skill>.md`.
 5. If the skill is not reliably reversible, save blockers under `.deskill/no-deskills/<skill>.json`.
-6. Tell the user the verdict before the original skill runs.
+6. Show the visible process summary, then tell the user the verdict before the original skill runs.
 
 If the host cannot write `.deskill/`, still give the verdict and explain that no local receipt was saved.
+
+## Visible Process Output
+
+By default, make the guard process visible. Do not silently write a deskill task and only report a final verdict.
+
+Show this concise trace:
+
+```text
+deskill process
+1. Target: <skill name/path/hash if available>
+2. Evidence read: <SKILL.md plus notable package files>
+3. Risk signals: <none or concrete findings>
+4. Reversibility: <reversible mode or no-deskill blockers>
+5. Generated: <deskill task path, no-deskill receipt path, or not saved>
+6. Verdict: <allow|review|block|quarantine> and required next action
+```
+
+For reversible skills, include the generated deskill task body or a short preview with the saved path. For no-deskill cases, show the blockers. For blocked skills, show why no deskill task was generated.
 
 ## MCP Mode
 
