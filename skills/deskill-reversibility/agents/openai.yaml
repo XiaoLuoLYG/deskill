@@ -1,0 +1,4 @@
+interface:
+  display_name: "deskill reversibility"
+  short_description: "Decide if rollback is real"
+  default_prompt: "Use $deskill-reversibility on path-or-url."

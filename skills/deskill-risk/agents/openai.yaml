@@ -1,0 +1,4 @@
+interface:
+  display_name: "deskill risk"
+  short_description: "Analyze skill risk signals"
+  default_prompt: "Use $deskill-risk on path-or-url."

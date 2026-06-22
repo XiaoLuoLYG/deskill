@@ -1,0 +1,4 @@
+interface:
+  display_name: "deskill demo"
+  short_description: "Show deskill with examples"
+  default_prompt: "Use $deskill-demo in full mode."

@@ -37,6 +37,7 @@
   "files": [
     "dist/src",
     "SKILL.md",
+    "skills",
     "agents",
     "README.md",
     "LICENSE",
@@ -44,7 +45,7 @@
     "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
-    "docs/advanced.md",
+    "docs",
     "examples"
   ],
   "scripts": {

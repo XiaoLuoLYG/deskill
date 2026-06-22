@@ -4,6 +4,13 @@ All notable changes to deskill are documented here.
 
 This project follows semantic versioning.
 
+## Unreleased
+
+- Reworked the README around a skill-first install and slash-call flow.
+- Added a short quickstart for the main skill and separately callable subskills.
+- Added the `skills/` pack with `deskill`, `deskill-inspect`, `deskill-risk`, `deskill-reversibility`, `deskill-save`, and `deskill-demo`.
+- Removed internal Superpowers planning docs from the public documentation tree.
+
 ## 0.1.0 - 2026-06-13
 
 - Renamed the project and package to `deskill`.
