@@ -1,0 +1,4 @@
+interface:
+  display_name: "deskill inspect"
+  short_description: "Read skill package evidence"
+  default_prompt: "Use $deskill-inspect on path-or-url."

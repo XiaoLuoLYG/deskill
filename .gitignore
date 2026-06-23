@@ -3,6 +3,8 @@ dist/
 .skillbreaker/
 .deskill/
 .superpowers/
+docs/superpowers/
+demos/
 coverage/
 *.log
 *.tgz

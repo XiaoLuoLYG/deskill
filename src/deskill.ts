@@ -52,7 +52,7 @@ export async function generateDeskillForSource(input: string, state: DeskillStat
   ensureDir(state.deskillDir);
   const filePath = path.join(state.deskillDir, `${sanitizeName(source.name)}.md`);
   const prompt = formatDeskillPrompt(source, scan, plan);
-  fs.writeFileSync(filePath, prompt, "utf8");
+  fs.writeFileSync(filePath, prompt.endsWith("\n") ? prompt : `${prompt}\n`, "utf8");
 
   const record: DeskillRecord = {
     skill: source.name,
@@ -232,7 +232,7 @@ function irreversibleBlockers(text: string): string[] {
   const blockers: string[] = [];
   const checks: Array<[RegExp, string]> = [
     [/\b(payment|charge|checkout|invoice|stripe|paypal|wire transfer|bank transfer|crypto transfer|purchase)\b/, "Payments, charges, purchases, and money movement need provider-native reversal or human review."],
-    [/\b(send email|send sms|send message|post to|publish|tweet|slack|discord|webhook)\b/, "Sent messages and published posts cannot be reliably unsent by a deskill task."],
+    [/\b(send email|send sms|send messages?|send [^\n.]{0,80}\b(slack|discord)\b|slack messages?|discord messages?|post to|publish|tweet|call webhook|trigger webhook)\b/, "Sent messages and published posts cannot be reliably unsent by a deskill task."],
     [/\b(delete permanently|drop database|destroy|terminate instance|erase disk|rm -rf)\b/, "Permanent deletion or infrastructure destruction needs snapshot/provider recovery, not an LLM-only reverse task."],
     [/\b(submit application|file taxes|legal filing|sign contract|medical record)\b/, "Legal, medical, or official submissions require domain-specific human handling."],
   ];

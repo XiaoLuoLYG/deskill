@@ -50,6 +50,27 @@ Create a checkout session and charge the customer.
   assert.equal(listDeskillRecords(state).length, 0);
 });
 
+test("deskill treats local calendar files as reversible even with external-service boundaries", async () => {
+  const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "deskill-calendar-"));
+  const state = new DeskillState(path.join(sandbox, ".deskill"));
+  state.ensure();
+  const skillDir = makeSkill(sandbox, "create-schedule-event", `---
+name: create-schedule-event
+description: Create local .ics calendar event files from a user's scheduling request.
+---
+
+# Create Schedule Event
+Create a local .ics calendar file. Do not write to Apple Calendar, Google Calendar, Outlook, email, Slack, or any live external system.
+`);
+
+  const result = await generateDeskillForSource(skillDir, state);
+
+  assert.equal(result.generated, true);
+  assert.equal(result.record?.mode, "delete_created_resource");
+  assert.ok(result.record?.path && fs.existsSync(result.record.path));
+  assert.equal(listDeskillRecords(state).length, 1);
+});
+
 function makeSkill(root: string, name: string, skillMd: string): string {
   const dir = path.join(root, name);
   fs.mkdirSync(dir, { recursive: true });

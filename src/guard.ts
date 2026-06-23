@@ -72,8 +72,10 @@ export interface GuardFallbackResult {
   hash: string;
   analysisMode: AnalysisMode;
   verdict: Verdict;
+  evidenceFiles: string[];
   checkPath: string;
   deskillPath?: string;
+  noDeskillPath?: string;
   noDeskill?: NoDeskillRecord;
   findings: Finding[];
 }
@@ -250,6 +252,7 @@ export async function runGuardFallback(input: string, state: DeskillState): Prom
       hash: evidence.hash,
       analysisMode: "local_rules",
       verdict: evidence.localScan.verdict,
+      evidenceFiles: evidence.files.map((file) => file.relativePath),
       checkPath: saved.path,
       findings: evidence.localScan.findings,
     };
@@ -272,6 +275,7 @@ export async function runGuardFallback(input: string, state: DeskillState): Prom
       hash: evidence.hash,
       analysisMode: "local_rules",
       verdict: evidence.localScan.verdict,
+      evidenceFiles: evidence.files.map((file) => file.relativePath),
       checkPath: saved.path,
       deskillPath: deskill.record.path,
       findings: evidence.localScan.findings,
@@ -286,13 +290,16 @@ export async function runGuardFallback(input: string, state: DeskillState): Prom
     reason: deskill.reason,
     blockers: deskill.blockers,
   });
+  const noDeskillPath = path.join(state.noDeskillDir, `${sanitizeName(evidence.skill)}.json`);
   return {
     skill: evidence.skill,
     source: evidence.source,
     hash: evidence.hash,
     analysisMode: "local_rules",
     verdict: evidence.localScan.verdict,
+    evidenceFiles: evidence.files.map((file) => file.relativePath),
     checkPath: saved.path,
+    noDeskillPath,
     noDeskill,
     findings: evidence.localScan.findings,
   };
@@ -308,6 +315,8 @@ export function listNoDeskillRecords(state: DeskillState): NoDeskillRecord[] {
 
 export function formatGuardReport(result: GuardFallbackResult): string {
   const lines = [
+    ...formatVisibleProcess(result),
+    "",
     `deskill guard: ${result.verdict.toUpperCase()}`,
     `Skill: ${result.skill}`,
     `Decision: ${decisionLine(result)}`,
@@ -326,6 +335,59 @@ export function formatGuardReport(result: GuardFallbackResult): string {
   }
   lines.push(`Next: ${nextLine(result)}`);
   return lines.join("\n");
+}
+
+function formatVisibleProcess(result: GuardFallbackResult): string[] {
+  return [
+    "deskill process",
+    `1/6 Target: ${result.skill} (${result.source}) hash=${result.hash.slice(0, 12)}`,
+    `2/6 Evidence read: ${evidenceLine(result.evidenceFiles)}`,
+    `3/6 Risk signals: ${riskLine(result.findings)}`,
+    `4/6 Reversibility: ${reversibilityLine(result)}`,
+    `5/6 Generated: ${generatedLine(result)}`,
+    `6/6 Verdict: ${result.verdict} - ${nextLine(result)}`,
+  ];
+}
+
+function evidenceLine(files: string[]): string {
+  if (files.length === 0) {
+    return "none";
+  }
+  if (files.length <= 5) {
+    return files.join(", ");
+  }
+  return `${files.slice(0, 5).join(", ")}, +${files.length - 5} more`;
+}
+
+function riskLine(findings: Finding[]): string {
+  if (findings.length === 0) {
+    return "none";
+  }
+  const bySeverity = findings.map((finding) => `${finding.severity} ${finding.category}`);
+  return `${findings.length} finding(s): ${bySeverity.join("; ")}`;
+}
+
+function reversibilityLine(result: GuardFallbackResult): string {
+  if (result.deskillPath) {
+    return rollbackLine(result);
+  }
+  if (result.noDeskill) {
+    return rollbackLine(result);
+  }
+  if (result.verdict === "block" || result.verdict === "quarantine") {
+    return "not attempted because the skill should not run";
+  }
+  return "pending";
+}
+
+function generatedLine(result: GuardFallbackResult): string {
+  if (result.deskillPath) {
+    return `check ${result.checkPath}; deskill task ${result.deskillPath}`;
+  }
+  if (result.noDeskillPath) {
+    return `check ${result.checkPath}; no-deskill receipt ${result.noDeskillPath}`;
+  }
+  return `check ${result.checkPath}; no deskill task`;
 }
 
 export function formatGuardList(records: GuardResultRecord[]): string {

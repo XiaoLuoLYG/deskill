@@ -1,0 +1,4 @@
+interface:
+  display_name: "deskill save"
+  short_description: "Persist deskill receipts"
+  default_prompt: "Use $deskill-save with the current deskill analysis."

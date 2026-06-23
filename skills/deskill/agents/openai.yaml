@@ -1,0 +1,4 @@
+interface:
+  display_name: "deskill"
+  short_description: "Full guard flow for agent skills"
+  default_prompt: "Use $deskill on path-or-url."
